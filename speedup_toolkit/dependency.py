@@ -6,7 +6,7 @@ import re
 from .analysis import _count, _fields, _name
 from .storage import _snapshot
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 
 def release():

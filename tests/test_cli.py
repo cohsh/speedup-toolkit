@@ -18,6 +18,14 @@ class Commands(unittest.TestCase):
         self.assertEqual(result.returncode, 3)
         self.assertEqual(json.loads(result.stdout)["status"], "inconclusive")
 
+    def test_describe(self):
+        from speedup_toolkit import describe_pairs
+
+        request = dict(baseline=[1, 2], candidate=[None, 0])
+        with patch("sys.stdin", io.StringIO(json.dumps(request))), patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(main(["describe"]), 0)
+        self.assertEqual(json.loads(out.getvalue()), describe_pairs(**request))
+
     def test_duplicate_keys(self):
         with patch("sys.stdin", io.StringIO('{"a":1,"a":2}')), patch("sys.stderr", io.StringIO()):
             with self.assertRaises(SystemExit) as error:

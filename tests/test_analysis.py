@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from speedup_toolkit import analyze, schedule
+from speedup_toolkit import analyze, compare_metric, describe_pairs, schedule, summarize
 
 
 class Analysis(unittest.TestCase):
@@ -60,7 +60,7 @@ class Analysis(unittest.TestCase):
             self.check(repeats=False)
 
     def test_metric_adapter_and_all_pairs(self):
-        from speedup_toolkit import combine, compare_metric, summarize
+        from speedup_toolkit import combine
 
         single = compare_metric([2, 4], [1, 3], policy="historical", limit=1, all_pairs=True)
         self.assertEqual(single["historical_candidate_over_baseline"], [0.5, 1.5, 0.25, 0.75])
@@ -73,3 +73,46 @@ class Analysis(unittest.TestCase):
                 compare_metric(a, b, policy="paired", limit=1)
         with self.assertRaises(ValueError):
             combine(["unknown"])
+
+    def test_descriptive_pairs(self):
+        base, trial = [6, 2, 10, 4], [2, 4, 5, 4]
+        result = describe_pairs(base, trial)
+        self.assertEqual(result, dict(
+            baseline=dict(min=2, max=10, median=5, mad=2),
+            candidate=dict(min=2, max=5, median=4, mad=0.5),
+            candidate_over_baseline=0.8, baseline_over_candidate=1.25, order_reversal=True,
+            paired_baseline_over_candidate=dict(min=0.5, max=3, median=1.5, mad=0.75)))
+        scored = compare_metric(base, trial, policy="median", limit=0.8)
+        self.assertEqual(scored["status"], "within_budget")
+        self.assertEqual(scored["paired_candidate_over_baseline"], [1 / 3, 2, 0.5, 1])
+        self.assertNotIn("paired_baseline_over_candidate", scored)
+        for key in result.keys() & scored.keys():
+            self.assertEqual(result[key], scored[key])
+        self.assertFalse(describe_pairs([2], [2])["order_reversal"])
+
+    def test_missing_and_zero_are_descriptive_only(self):
+        self.assertEqual(summarize([0], allow_missing=True), dict(min=0, max=0, median=0, mad=0))
+        for value in (None, 0):
+            data = [value, 2, 3]
+            result = describe_pairs(data, [1, 2, 3])
+            if value is None:
+                self.assertIsNone(result["baseline"])
+            else:
+                self.assertEqual(result["baseline"], dict(min=0, max=3, median=2, mad=1))
+            self.assertEqual(result["candidate"], summarize([1, 2, 3]))
+            self.assertEqual(describe_pairs([1, 2, 3], data)["candidate"], result["baseline"])
+            for key in ("baseline_over_candidate", "candidate_over_baseline",
+                        "paired_baseline_over_candidate", "order_reversal"):
+                self.assertIsNone(result[key])
+            with self.assertRaises(ValueError):
+                summarize(data)
+            with self.assertRaises(ValueError):
+                compare_metric(data, [1, 2, 3], policy="median", limit=1)
+
+    def test_descriptive_input_validation(self):
+        for value in (False, -1, float("inf"), float("nan"), "1"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                describe_pairs([None, 1], [0, value])
+        for a, b in (([], []), ([None], [0, 1])):
+            with self.assertRaises(ValueError):
+                describe_pairs(a, b)

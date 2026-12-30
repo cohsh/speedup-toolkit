@@ -33,6 +33,35 @@ For a range of ratios, all above the limit means regression, all within means wi
 
 For `run` and `analyze`, the exit codes are 0 for within budget, 1 for regression, 2 for invalid comparison or command error and 3 for inconclusive. For `optimize`, exit 0 indicates a selected candidate, 3 indicates that the baseline was retained, and 2 indicates a command or execution error. A rejected proposal remains in the attempt list. The `observations` object from a completed direct run can be passed back to `analyze`. Reanalysis of costs alone does not repeat validation.
 
+## Describe paired measurements
+
+Use `describe_pairs(baseline, candidate)` or the `describe` command for
+descriptive statistics without a performance budget. Supply two nonempty
+arrays of the same length in matched order. Exclude warmups and use the
+same units on both sides.
+
+```sh
+echo '{"baseline":[6,2,10,4],"candidate":[2,4,5,4]}' | speedup-toolkit describe
+```
+
+Each side has a minimum, median, maximum and MAD. In this example the
+medians are 5 and 4, so `baseline_over_candidate` is 1.25 and
+`candidate_over_baseline` is 0.8. The `paired_baseline_over_candidate`
+distribution summarizes the four ratios 3, 0.5, 2 and 1. Its median is
+1.5. The ratios span both sides of 1, so `order_reversal` is true.
+
+A zero stage time contributes to the distribution. A missing observation
+(`None` in Python or `null` in JSON) makes its side's summary unavailable.
+If either side contains a zero or missing value, both ratios, the paired
+distribution and the reversal flag are unavailable. The CLI reports
+unavailable fields as `null`. Negative, nonfinite and nonnumeric values
+are errors. Use `summarize(values, allow_missing=True)` for an individual
+series with these rules.
+
+Exit code 0 from `describe` means the description succeeded. It supplies
+no verdict on numerical validity or budgets. Budget checks still require
+complete, positive costs.
+
 ## Integrate a benchmark driver
 
 Use `schedule(repeats, warmups, first_measured)` for the entire run. To start the
