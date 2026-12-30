@@ -27,6 +27,13 @@ python3 -m speedup_toolkit history examples/history.json --html index.html
 - [Generate a static history](docs/history.md) from approved observations, including failures and inconclusive comparisons. The example writes a new file.
 - See the [design and priorities](docs/development.md) for project boundaries and the integration sequence.
 
+## Keep projects on a tested release
+
+Use a [private update channel](docs/dependency.md#return-a-shared-improvement)
+to report shared regression cases, announce verified stable releases and
+check each project's actual declaration. Test and update consumers independently.
+Keep running studies on their original installation.
+
 ## Automate the development loop
 
 1. Connect the real profiler and the project's source editing and build tools to [`explore`](docs/profiling.md#drive-an-adaptive-search). Reprofile after an accepted change. Use `optimize` for a predetermined sequence.

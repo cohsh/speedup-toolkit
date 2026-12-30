@@ -46,29 +46,96 @@ being checked.
 
 ## Return a shared improvement
 
-1. Isolate the repeated cost or discrepancy with a distributable regression
-   example. Fix the common operation on `develop`, retain numerical and work
-   checks, verify affected interfaces, then commit and publish through the
-   project's authorized workflow. Advance a verified milestone to `main`.
-2. At this checkpoint collect the reviewed declarations into a local
-   `pins` mapping keyed by consumer. Use `null` for a first adoption.
-   Run `python3 -m speedup_toolkit pins consumers.json` from the verified
-   release or call `check_pins(pins=declarations)`. For example,
-   `{"pins":{"solver-a":null,"solver-b":null}}` checks two new consumers.
-   The command reports the release and each consumer's status offline.
-3. For each pending consumer, check its current declaration again for
-   intervening edits. Review the adapter and proposed pin together. Switch
-   the real caller, remove replaced code, replay relevant records and test
-   the affected paths. Commit and publish each verified adoption through
-   that project's workflow. Roll back the pin and adapter together if needed.
+Use a private channel for projects maintained on one machine. Keep it outside
+the repositories and sites. The commands below use a fresh directory named
+by `STORE` under an existing owner-only parent, and `PIN` names the consumer's
+`speedup-toolkit.json` in an idle development checkout. Register each project
+once, even before first adoption. Share each immutable installation across compatible
+studies and keep the harness fixed for each active study.
 
-| Status | Action |
+```sh
+python3 -m speedup_toolkit channel "$STORE" register solver-a "$PIN"
+python3 -m speedup_toolkit channel "$STORE" updates
+python3 -m speedup_toolkit channel "$STORE" feedback solver-a warmup-order
+```
+
+1. **At startup and between studies**, read `updates` and inspect unresolved
+   cases. A project finding a common problem supplies a small, distributable
+   synthetic reproduction. Use its short identifier for `feedback`. Store the
+   example in the approved test workspace under that ID. The channel keeps
+   the ID and reporting projects. Use only approved public case names.
+   Keep paths, logs and accounts out of identifiers. Repeat reports merge. Give a new
+   regression after a fix its own ID.
+2. **In the toolkit**, reproduce the case, find the common owner, change it
+   once on `develop`, and check the API, CLI and affected consumers. Increase
+   the version when package contents change. Commit and publish through the
+   authorized workflow. Keep the previous stable release available during
+   development. Continue independent optimization work while checks run.
+3. **After verifying publication on main**, run the following from its
+   verified, unpacked source. Supply the full published revision. Repeat
+   `--resolves` for each demonstrated fix or omit it for an ordinary release.
+   The announcement records the package loaded by this process. The channel
+   cannot verify publication, ancestry or the origin of a local tree.
+
+```sh
+python3 -m speedup_toolkit channel "$STORE" stable "$REVISION" --resolves warmup-order
+python3 -m speedup_toolkit channel "$STORE" updates
+```
+
+Each case keeps the first release that resolved it. Each project reports its
+own observed declaration. The report reads the actual files again on every
+call. It distinguishes a published fix from a consumer adopting it. A local
+pin alone provides no proof that the consumer has been deployed.
+
+| Project status | Action |
 | --- | --- |
-| `current` | Version, contract and package digest match. The revision is checked for format only. Verify publication and source provenance separately. |
-| `pending` | A new dependency or a different version or digest under the same contract needs evaluation. Investigate unexpected changes at the same version. |
-| `review` | Isolate a malformed declaration or contract mismatch. Continue other consumers independently. |
+| `current` | Same version, contract and package digest. Keep the pin and skip compatibility work for documentation-only revisions. |
+| `update` | Test the newer compatible release in isolation. |
+| `missing` | Prepare the first adapter, validator and installation before testing. |
+| `waiting` | No verified stable version has been announced. |
+| `review` | Isolate an unreadable or invalid declaration, contract change, downgrade or conflicting package identity. Continue other projects independently. |
 
-The checker never edits a declaration, installs software or contacts a
-remote service. Never automatically replace an older pin or a different
-digest at the same version. Keep the previous working version available
-while a proposed update is under test.
+## Adopt independently
+
+Use the announced package in a fresh process. In an idle development
+checkout, run one trusted compatibility checker per pending consumer.
+
+```sh
+python3 -m speedup_toolkit channel "$STORE" adopt solver-a --check "$CHECKER"
+```
+
+`CHECKER` must be an absolute executable path supplied directly on the command
+line. Arguments may follow it. The checker receives the proposed JSON pin on
+standard input. It must test a separate candidate with that pin and the
+corresponding toolkit installation, verify the adapter, numerical checks,
+restart and archived results, and exit zero only on success. Keep its output
+private. The command redirects checker output to standard error. Never run
+a checker chosen by a data file. The equivalent Python call is
+`Channel(store).adopt("solver-a", validate)`. The callback receives a copy of
+the proposed declaration and must return the boolean `True` to accept it.
+
+The command locks one consumer during its check. Other projects can proceed.
+Use [batch](batch.md) for independent tests on disjoint resources. A successful
+check replaces only the registered development declaration, atomically.
+A failed check leaves the old file intact. A changed announcement or pin
+returns `stale` and requires a new check. Keep one writer for each checkout.
+If interrupted, read `updates` and retry pending work. Repeating a completed
+update skips the checker. The CLI exits 1 for review, failed or stale outcomes,
+and 2 for command or execution errors.
+
+Switch real callers and remove replaced code in the same consumer change.
+Review and publish the adapter, tests and declaration together. Provision
+the exact new installation before starting new studies. Resume existing work
+on its original environment. Roll back the entire consumer change together
+if needed. The channel never installs software, changes an active process,
+contacts a service or publishes a repository.
+
+## Inspect a one-time snapshot
+
+Use `python3 -m speedup_toolkit pins consumers.json` or
+`check_pins(pins=declarations)` for an offline comparison against the local
+package without a channel. For example, `{"pins":{"solver-a":null}}` checks
+a first adoption. The snapshot reports `current`, `pending` or `review`.
+Pending includes all package differences under the same contract. Inspect
+direction and provenance before any change. The revision is checked for
+format only.

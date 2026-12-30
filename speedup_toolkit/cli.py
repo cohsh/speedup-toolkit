@@ -3,11 +3,28 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import sys
 
-from . import (analyze, assess_rounds, check_pins, exact_stdout, history, html_report,
+from . import (Channel, analyze, assess_rounds, check_pins, exact_stdout, history, html_report,
                load_json, optimize, profile, run)
 from .analysis import POLICIES, SIDES
+
+
+def _channel(args):
+    channel = Channel(args.pop("store"))
+    action = args.pop("action")
+    if action == "adopt":
+        command = args.pop("check")
+        if not command or not Path(command[0]).is_absolute():
+            raise ValueError("Specify an absolute compatibility checker path")
+
+        def validate(pin):
+            result = subprocess.run(command, input=json.dumps(pin).encode(), stdout=sys.stderr)
+            return result.returncode == 0
+
+        args["validate"] = validate
+    return getattr(channel, action)(**args)
 
 
 def main(argv=None):
@@ -20,6 +37,23 @@ def main(argv=None):
         command.add_argument("file", nargs="?", default="-", help="JSON file or - for stdin")
         if name == "history":
             command.add_argument("--html", type=Path, help="create a new static report")
+    shared = modes.add_parser("channel", help=Channel.__doc__)
+    shared.add_argument("store", type=Path, help="private coordination directory")
+    actions = shared.add_subparsers(dest="action", required=True)
+    for name in ("register", "feedback", "stable", "updates", "adopt"):
+        action = actions.add_parser(name, help=getattr(Channel, name).__doc__)
+        if name in ("register", "feedback", "adopt"):
+            action.add_argument("project")
+        if name == "register":
+            action.add_argument("pin", type=Path)
+        elif name == "feedback":
+            action.add_argument("case")
+        elif name == "stable":
+            action.add_argument("revision")
+            action.add_argument("--resolves", action="append", default=[])
+        elif name == "adopt":
+            action.add_argument("--check", nargs=argparse.REMAINDER, required=True,
+                                help="trusted validator that accepts the proposed pin on stdin")
     direct = argparse.ArgumentParser(add_help=False)
     direct.add_argument("--baseline", type=Path, required=True, nargs=1)
     direct.add_argument("--output", type=Path, required=True)
@@ -39,7 +73,9 @@ def main(argv=None):
     args = vars(parser.parse_args(argv))
     try:
         mode = args.pop("mode")
-        if mode in readers:
+        if mode == "channel":
+            result = _channel(args)
+        elif mode in readers:
             path = args["file"]
             raw = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
             request = load_json(raw)
@@ -60,6 +96,9 @@ def main(argv=None):
             else:
                 result = run(validate=exact_stdout(), **args)
         print(json.dumps(result, allow_nan=False, sort_keys=True))
+        if mode == "channel":
+            return int(result.get("status") in ("failed", "stale", "review")
+                       or "review" in result.get("projects", {}).values())
         if mode == "pins":
             return int("review" in result["pins"].values())
         if mode in ("profile", "history"):

@@ -2,6 +2,7 @@
 
 from .analysis import analyze, combine, compare_metric, schedule, summarize
 from .batch import batch
+from .channel import Channel
 from .dependency import __version__, check_pins, release, require_pin
 from .history import history, html_report
 from .profile import profile
@@ -10,7 +11,7 @@ from .runner import Trial, exact_stdout, explore, optimize, run
 from .storage import cached_build, load_json
 
 __all__ = [
-    "Trial", "__version__", "analyze", "assess_rounds", "batch", "cached_build", "check_pins",
+    "Channel", "Trial", "__version__", "analyze", "assess_rounds", "batch", "cached_build", "check_pins",
     "combine", "compare_metric", "exact_stdout", "explore", "history", "html_report", "load_json",
     "optimize", "profile", "release", "require_pin", "run", "schedule", "summarize",
 ]

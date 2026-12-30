@@ -3,6 +3,7 @@
 from math import isfinite
 from statistics import median
 
+_LABEL = r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
 SIDES = ("baseline", "candidate")
 CHECKS = ("passed", "failed", "unresolved")
 POLICIES = ("paired", "median", "historical")

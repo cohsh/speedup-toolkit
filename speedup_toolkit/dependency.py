@@ -6,7 +6,7 @@ import re
 from .analysis import _count, _fields, _name
 from .storage import _snapshot
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 
 def release():
@@ -17,19 +17,24 @@ def release():
     return dict(version=__version__, contract=1, digest=_snapshot(root, "*.py"))
 
 
+def _valid(pin):
+    try:
+        _fields(pin, "version", "contract", "digest", "revision")
+        _count(pin["contract"])
+        return bool(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", _name(pin["version"]))
+                    and re.fullmatch(r"[0-9a-f]{64}", _name(pin["digest"]))
+                    and re.fullmatch(r"[0-9a-f]{40}", _name(pin["revision"])))
+    except ValueError:
+        return False
+
+
 def _status(pin, target):
     if pin is None:
         return "pending"
-    try:
-        _fields(pin, *target, "revision")
-        if (_count(pin["contract"]) != target["contract"]
-                or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", _name(pin["version"]))
-                or not re.fullmatch(r"[0-9a-f]{64}", _name(pin["digest"]))
-                or not re.fullmatch(r"[0-9a-f]{40}", _name(pin["revision"]))):
-            return "review"
-    except ValueError:
+    if not _valid(pin) or pin["contract"] != target["contract"]:
         return "review"
-    return "current" if all(pin[key] == value for key, value in target.items()) else "pending"
+    same = all(pin[key] == target[key] for key in ("version", "digest"))
+    return "current" if same else "pending"
 
 
 def check_pins(*, pins):

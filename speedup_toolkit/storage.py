@@ -60,13 +60,21 @@ def _locked(directory, *, wait=False):
         yield directory
 
 
+def _write_json(path, record, *, indent=None):
+    stream = NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False)
+    try:
+        with stream:
+            json.dump(record, stream, allow_nan=False, indent=indent)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(stream.name, path)
+    finally:
+        Path(stream.name).unlink(missing_ok=True)
+
+
 def _write(path, data):
-    record = dict(data=data, digest=_fingerprint(data))
-    with NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as stream:
-        json.dump(record, stream, allow_nan=False)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(stream.name, path)
+    _write_json(path, dict(data=data, digest=_fingerprint(data)))
 
 
 def _read(path):

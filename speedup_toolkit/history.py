@@ -6,11 +6,10 @@ from html import escape
 from math import log2
 import re
 
-from .analysis import SIDES, _fields, analyze
+from .analysis import SIDES, _LABEL, _fields, analyze
 from .rounds import RSS_SCOPES
 
 
-_LABEL = r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}"
 _REVISION = r"[0-9a-f]{7,64}"
 _FIELDS = {"case": _LABEL, "environment": _LABEL, "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}",
            "baseline_revision": _REVISION, "candidate_revision": _REVISION}

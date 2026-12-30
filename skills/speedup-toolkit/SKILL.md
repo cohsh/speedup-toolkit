@@ -1,13 +1,13 @@
 ---
 name: speedup-toolkit
-description: Automate scientific software optimization. Profile bottlenecks, select and implement changes, reuse verified builds and observations, check numerical agreement, measure CPU, GPU, MPI or OpenMP costs and prepare a performance history.
+description: Automate scientific software optimization. Profile bottlenecks, select and implement changes, reuse verified builds and observations, check numerical agreement, measure CPU, GPU, MPI or OpenMP costs and prepare a performance history. Return fixes to the toolkit and update consumers to tested stable releases.
 ---
 
 # Optimize scientific software
 
 ## Start or resume
 
-Read the project's benchmark specification and [toolkit contract](../../README.md). Find the real implementation, caller, validator, baseline build and pending jobs. Use the consumer's pinned toolkit. Check for shared updates at development checkpoints using [the dependency procedure](../../docs/dependency.md). Never change an active installation. Do independent work while an update or another case is under review.
+Read the project's benchmark specification and [toolkit contract](../../README.md). Find the real implementation, caller, validator, baseline build and pending jobs. Use the consumer's pinned toolkit. At startup, after a stable release and between studies, follow [the update procedure](../../docs/dependency.md#return-a-shared-improvement). Read the private channel's `updates` report and register missing consumers. Never change an active installation. Do independent work while an update or another case is under review.
 
 Define input and data identities, units, seeds, exact work, convergence, precision, physical state, uncertainty requirements and stopping rules. Separate fixed work from time to accuracy. Pin the original revision, toolchain, flags, libraries, hardware, placement, threads, accelerator settings, warmups and repeats. Declare budgets and the minimum useful improvement before inspecting results.
 
@@ -26,4 +26,6 @@ Define input and data identities, units, seeds, exact work, convergence, precisi
 
 Compare the final selection directly with the original on independent inputs and every claimed configuration. Use fresh pairs for publication. Never multiply intermediate ratios. Preserve slowdowns, failures and unmeasured conditions. Distinguish a screening decision from confirmation. Report measured scope and remaining gaps.
 
-When a shared operation is missing or wrong, reproduce it with a distributable synthetic regression. Improve it once in the toolkit on develop, verify the common API and CLI plus the affected consumer contracts, and commit and publish through the authorized workflow. At a tested stable release, check all registered pins together. Adopt changes independently at each available project. Switch real callers and remove their superseded implementations in the same update. Leave solver-specific science and application publication rules in the consumer.
+For a defect or repeated cost shared across projects, report the approved synthetic case ID through `feedback`. Check existing reports and fix the common implementation once on develop. Verify the regression and consumer contracts, commit and publish through the authorized workflow. After verifying main, record `stable` with the full revision and resolved case IDs. Run `updates` for every registered consumer. Keep the shared channel outside the distribution.
+
+For each missing or outdated pin, prepare an isolated candidate and use `adopt` with the project's trusted compatibility check. Check the result again. Publish each verified adapter and pin change together with removal of the replaced implementation. Continue other projects if one check fails. Keep solver-specific science and publication rules in the consumer. Use the new release for new work and the original release for a resumed study.
