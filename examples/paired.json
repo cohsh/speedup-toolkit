@@ -1,0 +1,15 @@
+{
+  "repeats": 3,
+  "policy": "paired",
+  "validation": "passed",
+  "wall_limit": 1.1,
+  "rss_limit": 1.05,
+  "baseline": {
+    "wall_seconds": [10, 10, 10],
+    "peak_rss_bytes": [4096, 4096, 4096]
+  },
+  "candidate": {
+    "wall_seconds": [8, 9, 12],
+    "peak_rss_bytes": [3072, 3072, 3072]
+  }
+}

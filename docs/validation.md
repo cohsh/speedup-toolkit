@@ -1,0 +1,16 @@
+# Validation against public performance records
+
+This release uses a common comparison of scored observations, with a choice of decision rules. Its design references the published [mVMC measurement specification](https://github.com/cohsh/mVMC/blob/0bb1bd94f6229e3986fc4ae2f11bfc77656bf6a7/benchmarks/README.md#interpret-the-report) and [OpenMX measurement specification](https://github.com/cohsh/OpenMX-GitHub/blob/d84c102bba4373dd76ed7c839587b372ec43a1e5/docs/benchmarks.md#interpret-the-checks). No solver code, native measurement scripts, data files or reference archives are included. The test suite uses independent synthetic examples.
+
+## Scored observations
+
+Four public standard archives provided 20 rows. The comparison covered the 40 wall-time and memory budget decisions in these records. The archive arrays already exclude warmups.
+
+| Archive | Normalization and checks |
+| --- | --- |
+| mVMC [first](https://github.com/cohsh/mVMC/blob/0bb1bd94f6229e3986fc4ae2f11bfc77656bf6a7/docs/data/2026-12-29-standard-a189ee6e509d6209.json) and [second](https://github.com/cohsh/mVMC/blob/0bb1bd94f6229e3986fc4ae2f11bfc77656bf6a7/docs/data/2026-12-29-standard-e8364b54261ef5d8.json) | For each of 12 rows, use six aligned trials and the stored limits. Compare both cost verdicts with the saved decisions. Preserve convergence and precision holds separately. |
+| OpenMX [first](https://github.com/cohsh/OpenMX-GitHub/blob/d84c102bba4373dd76ed7c839587b372ec43a1e5/benchmarks/history/2026-12-29-standard-5c7d02342e45.json) and [second](https://github.com/cohsh/OpenMX-GitHub/blob/d84c102bba4373dd76ed7c839587b372ec43a1e5/benchmarks/history/2026-12-29-standard-e4064c1af556.json) | For each of eight cases, use three scored pairs, convert process RSS from KiB to bytes and apply the [v1 limits](https://github.com/cohsh/OpenMX-GitHub/blob/d84c102bba4373dd76ed7c839587b372ec43a1e5/benchmarks/v1.json) to the ratios of medians. Compare against each case's recorded regression flags. |
+
+The cost decisions agreed for all 20 rows. Two mVMC timing series gave mixed paired results. The [published mVMC table](https://github.com/cohsh/mVMC/blob/0bb1bd94f6229e3986fc4ae2f11bfc77656bf6a7/BENCHMARKS.md) also provided a rounded speedup check for one optimization case. The four speedups and relative memory changes in the first OpenMX record matched the [published table](https://github.com/cohsh/OpenMX-GitHub/blob/d84c102bba4373dd76ed7c839587b372ec43a1e5/BENCHMARKS.md) at display precision.
+
+These checks concern aggregation only. They do not establish convergence, statistical precision, warmup validity or physical equivalence. Neither solver was executed for this comparison.

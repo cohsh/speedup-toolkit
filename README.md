@@ -1,0 +1,69 @@
+# speedup-toolkit
+
+Automated performance optimization and numerical validation for scientific software.
+
+Compare a baseline with a candidate, screen a sequence of proposed changes, or analyze existing measurements. A project or coding agent supplies the builds, workload and scientific checks. The toolkit runs comparisons and returns decisions. It never changes source code or installs a winner.
+
+## Try it
+
+Use Python 3.10 or later. The library uses only the standard library. Run from this directory or install the `speedup-toolkit` command with `python3 -m pip install .` in a development environment.
+
+```sh
+python3 -m speedup_toolkit analyze examples/paired.json
+```
+
+The [example](examples/paired.json) compares a baseline of 10 seconds with measurements of 8, 9 and 12 seconds. The median speedup is 1.111×. One pair exceeds the 10% time budget, so the paired verdict is `inconclusive` and the command exits 3. A median-only policy on these same observations would pass. Specify the policy and limits before measuring.
+
+## Measure two programs
+
+On Linux or macOS, use trusted executables that run without arguments and produce deterministic, nonempty standard output. Choose a fresh directory under a private parent. For example, run
+
+```sh
+speedup-toolkit run --baseline ./original --candidate ./proposed \
+  --output study --exact-stdout --warmups 1 --repeats 6 \
+  --first-measured baseline --policy paired --wall-limit 1.10 --rss-limit 1.05
+```
+
+Each pair runs sequentially, alternating the starting side. Both programs run in fresh directories with standard input closed. All output files, including those from warmups, remain in the study directory. Keep them private. The CLI checks that the same output bytes appear throughout the study. Use a project validator for floating-point tolerances, stochastic output, convergence or variable diagnostics.
+
+## Screen several changes
+
+```sh
+speedup-toolkit optimize --baseline ./original \
+  --candidate layout ./layout-build --candidate blocked ./blocked-build \
+  --output search --exact-stdout --warmups 1 --repeats 6 \
+  --first-measured baseline --policy paired --wall-limit 1.10 --rss-limit 1.05 \
+  --min-speedup 1.05
+```
+
+The first comparison uses the original. A candidate becomes the next baseline only when validation passes, its costs are within the chosen budgets and its median speedup reaches the explicit minimum. Inspect `attempts` for rejected changes. This ordered search depends on proposal order. Confirm the final selection against the original on independent inputs. Do not multiply intermediate ratios.
+
+## Use a project validator
+
+```python
+from speedup_toolkit import run
+
+result = run(
+    baseline=["/path/to/original", input_path],
+    candidate=["/path/to/candidate", input_path],
+    output=study_path, validate=check_results,
+    repeats=6, warmups=1, first_measured="baseline",
+    policy="paired", wall_limit=1.10, rss_limit=1.05,
+)
+```
+
+Supply absolute input paths. The callback `check_results(baseline, candidate)` receives two `Trial` objects in that order, with `directory`, `stdout`, `wall_seconds`, `peak_rss_bytes` and `exit_code`. Check the actual workload and scientific outputs and return `passed`, `failed` or `unresolved`. A failure suppresses the speedup. Unresolved science prevents promotion. The same options apply to `optimize`, replacing `candidate` with an iterable of `(name, argv)` entries and adding `min_speedup`.
+
+See [measurement rules](docs/protocol.md), [validation against published records](docs/validation.md) and the optional [agent skill](skills/speedup-toolkit/SKILL.md). The current release covers single-host direct processes. Project adapters can supply scored arrays from other environments. It does not schedule cluster jobs, verify machine placement or generate source changes.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests
+```
+
+Tests use synthetic measurements and short-lived local child processes. They need no solver, network access or credentials.
+
+## License
+
+[MIT](LICENSE)
