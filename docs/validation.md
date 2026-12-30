@@ -14,3 +14,15 @@ Four public standard archives provided 20 rows. The comparison covered the 40 wa
 The cost decisions agreed for all 20 rows. Two mVMC timing series gave mixed paired results. The [published mVMC table](https://github.com/cohsh/mVMC/blob/0bb1bd94f6229e3986fc4ae2f11bfc77656bf6a7/BENCHMARKS.md) also provided a rounded speedup check for one optimization case. The four speedups and relative memory changes in the first OpenMX record matched the [published table](https://github.com/cohsh/OpenMX-GitHub/blob/d84c102bba4373dd76ed7c839587b372ec43a1e5/BENCHMARKS.md) at display precision.
 
 These checks concern aggregation only. They do not establish convergence, statistical precision, warmup validity or physical equivalence. Neither solver was executed for this comparison.
+
+## Replay after adding project adapters
+
+The 0.2 comparison covers the four archives above and a [fifth OpenMX record](https://github.com/cohsh/OpenMX-GitHub/blob/238b3b30f74e21886d924224e5d81bc3beb95c11/benchmarks/history/2026-12-30-standard-cd63b6269fc7.json).
+All 48 individual cost decisions agreed across 24 rows. For this replay
+validation was explicitly unresolved. Only the time and memory decisions
+were compared. No solver was run and no change was promoted.
+
+Synthetic tests exercise restart after a partial pair, rejection of altered
+evidence and changed conditions, replay with zero new launches, one build
+for two competing requests and independent worker lanes. These are checks
+on execution counts and correctness. They establish no solver speedup.

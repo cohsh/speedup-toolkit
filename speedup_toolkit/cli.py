@@ -5,21 +5,16 @@ import json
 from pathlib import Path
 import sys
 
-from . import analyze, assess_rounds, exact_stdout, history, html_report, optimize, profile, run
+from . import (analyze, assess_rounds, check_pins, exact_stdout, history, html_report,
+               load_json, optimize, profile, run)
 from .analysis import POLICIES, SIDES
-
-
-def _unique(pairs):
-    data = dict(pairs)
-    if len(data) != len(pairs):
-        raise ValueError("Duplicate JSON field")
-    return data
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="speedup-toolkit", description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
-    readers = {"analyze": analyze, "rounds": assess_rounds, "profile": profile, "history": history}
+    readers = {"analyze": analyze, "rounds": assess_rounds, "profile": profile, "history": history,
+               "pins": check_pins}
     for name, reader in readers.items():
         command = modes.add_parser(name, help=reader.__doc__)
         command.add_argument("file", nargs="?", default="-", help="JSON file or - for stdin")
@@ -28,6 +23,7 @@ def main(argv=None):
     direct = argparse.ArgumentParser(add_help=False)
     direct.add_argument("--baseline", type=Path, required=True, nargs=1)
     direct.add_argument("--output", type=Path, required=True)
+    direct.add_argument("--context", type=Path, help="identify a resumable study with a JSON file")
     direct.add_argument("--exact-stdout", action="store_true", required=True)
     direct.add_argument("--repeats", type=int, required=True)
     direct.add_argument("--warmups", type=int, required=True)
@@ -46,7 +42,7 @@ def main(argv=None):
         if mode in readers:
             path = args["file"]
             raw = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
-            request = json.loads(raw, object_pairs_hook=_unique)
+            request = load_json(raw)
             result = readers[mode](**request)
             if args.get("html"):
                 page = html_report(result)
@@ -54,12 +50,18 @@ def main(argv=None):
                     output.write(page)
         else:
             args.pop("exact_stdout")
+            if args["context"] is not None:
+                args["context"] = load_json(args["context"].read_bytes())
+                if not isinstance(args["context"], dict):
+                    raise ValueError("Expected a context object")
             if mode == "optimize":
                 candidates = [(name, [path]) for name, path in args.pop("candidate")]
                 result = optimize(validate=exact_stdout(), candidates=candidates, **args)
             else:
                 result = run(validate=exact_stdout(), **args)
         print(json.dumps(result, allow_nan=False, sort_keys=True))
+        if mode == "pins":
+            return int("review" in result["pins"].values())
         if mode in ("profile", "history"):
             return 0
         if mode == "optimize":

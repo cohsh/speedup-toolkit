@@ -1,4 +1,4 @@
 interface:
   display_name: "speedup-toolkit"
-  short_description: "Measure and verify scientific code optimizations"
-  default_prompt: "Use $speedup-toolkit to compare an optimized build with its baseline and check whether the change should be retained."
+  short_description: "Profile, optimize and validate scientific software"
+  default_prompt: "Use $speedup-toolkit to rank bottlenecks, implement and measure one change at a time, confirm the selection against the original and report the evidence."

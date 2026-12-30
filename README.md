@@ -2,11 +2,11 @@
 
 Automated performance optimization and numerical validation for scientific software.
 
-Compare a baseline with a candidate, screen a sequence of proposed changes, or analyze existing measurements. A project or coding agent supplies the builds, workload and scientific checks. The toolkit runs comparisons and returns decisions. It never changes source code or installs a winner.
+Profile a workload, rank hypotheses, test focused changes and report what happened. A project or coding agent supplies build and editing callbacks, workload identities and scientific checks. The toolkit coordinates the search and returns decisions. It never installs a winner.
 
 ## Try it
 
-Use Python 3.10 or later. The library uses only the standard library. Run from this directory or install the `speedup-toolkit` command with `python3 -m pip install .` in a development environment.
+Use Python 3.9 or later. The library uses only the standard library. Run from this directory or install the `speedup-toolkit` command with `python3 -m pip install .` in a development environment.
 
 ```sh
 python3 -m speedup_toolkit analyze examples/paired.json
@@ -26,6 +26,13 @@ python3 -m speedup_toolkit history examples/history.json --html index.html
 - [Import matched rounds](docs/rounds.md) from CPU, MPI, OpenMP and GPU adapters. Verify actual work, layout and host memory scope for every trial.
 - [Generate a static history](docs/history.md) from approved observations, including failures and inconclusive comparisons. The example writes a new file.
 - See the [design and priorities](docs/development.md) for project boundaries and the integration sequence.
+
+## Automate the development loop
+
+1. Connect the real profiler and the project's source editing and build tools to [`explore`](docs/profiling.md#drive-an-adaptive-search). Reprofile after an accepted change. Use `optimize` for a predetermined sequence.
+2. [Cache immutable builds and resume complete pairs](docs/reuse.md). Add `--context study-context.json` when first measuring to enable restart with the same arguments. Check the number of new and reused pairs.
+3. [Run independent experiments](docs/batch.md) on disjoint resources. Keep competing measurements in a single lane.
+4. Confirm against the original, preserve failures and generate a static report. See [project integration](docs/dependency.md) for fixed versions, independent updates and returning shared fixes.
 
 ## Measure two programs
 
@@ -75,7 +82,7 @@ See [measurement rules](docs/protocol.md), [validation against published records
 python3 -m unittest discover -s tests
 ```
 
-Tests use synthetic measurements and short-lived local child processes. They need no solver, network access or credentials.
+Tests use synthetic measurements, temporary files, worker threads and short-lived child processes. They need no solver, network access or credentials.
 
 ## License
 

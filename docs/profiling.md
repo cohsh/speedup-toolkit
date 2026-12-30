@@ -29,3 +29,36 @@ Implement one hypothesis at the operation's owner, then use the
 [measurement protocol](protocol.md) to validate it independently.
 Only measured results can support a promotion. Profile the selected build
 again before planning the next change.
+
+## Drive an adaptive search
+
+```python
+from speedup_toolkit import explore
+
+screen = explore(
+    baseline=original_command, output=private_directory,
+    inspect_stages=measure_profile, implement=build_change,
+    validate=check_outputs, max_attempts=8, min_speedup=1.05,
+    repeats=6, warmups=1, first_measured="baseline",
+    policy="paired", wall_limit=1.10, rss_limit=1.05,
+)
+```
+
+Supply two trusted Python functions. The first, `measure_profile(id, argv)`,
+returns the input to `profile` for the incumbent. The second,
+`build_change(id, argv, proposal)`, applies a single proposed change in
+an independent source directory, builds it and returns the new argument
+list. Keep the incumbent immutable. The agent or project implements these
+operations with its own editing, profiling and build tools. Never interpret
+method descriptions as commands.
+
+The search tries the highest ranked remaining ID. A rejection leaves the
+profile current. An acceptance triggers profiling of the new incumbent.
+The loop ends when the proposal list is exhausted or the attempt count is
+reached. Execution and adapter errors stop the search. Choose unique,
+stable IDs across the search. Use [cached builds and checkpoints](reuse.md)
+to avoid repeated preparation or measurements during recovery. Callbacks
+can be invoked again on recovery and should be deterministic for a given
+state. The ordered and adaptive searches use the same promotion rule.
+Each attempt records the actual baseline, proposal, decision and result.
+Compare the selection directly to the original before reporting it.

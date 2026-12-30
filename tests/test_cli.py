@@ -62,3 +62,9 @@ class Commands(unittest.TestCase):
             self.assertIn("<table>", html.read_text())
             with patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
                 main(args)
+
+    def test_pin_review_exit(self):
+        with patch("sys.stdin", io.StringIO('{"pins":{"new":null,"old":{}}}')), \
+                patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(main(["pins"]), 1)
+        self.assertEqual(json.loads(out.getvalue())["pins"], {"new": "pending", "old": "review"})

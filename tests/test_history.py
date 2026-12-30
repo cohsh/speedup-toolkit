@@ -13,7 +13,7 @@ class HistoryTests(unittest.TestCase):
     def test_keeps_failed_and_diagnostic_attempts(self):
         report = history(records=self.records)
         self.assertEqual(report["counts"], dict(invalid=1, within_budget=1, regression=1, inconclusive=1))
-        for row, original in zip(report["records"], reversed(self.records), strict=True):
+        for row, original in zip(report["records"], reversed(self.records)):
             self.assertEqual(row["result"], analyze(**original["observations"]))
         page = html_report(report)
         self.assertIn("historical · diagnostic", page)

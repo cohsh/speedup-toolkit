@@ -84,7 +84,7 @@ def html_report(report):
     span = max([1] + [abs(log2(value)) for value in ratios if value is not None])
     totals = " · ".join(f"{count:d} {escape(key)}" for key, count in sorted(report["counts"].items()))
     rows = "\n".join(_row(item, ratio, span)
-                     for item, ratio in zip(report["records"], ratios, strict=True))
+                     for item, ratio in zip(report["records"], ratios))
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

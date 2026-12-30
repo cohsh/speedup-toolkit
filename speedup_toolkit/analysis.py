@@ -100,7 +100,7 @@ def _metric(base, trial, policy, limit, all_pairs=False):
         if all_pairs:
             report["historical_candidate_over_baseline"] = [_ratio(y, x) for x in base for y in trial]
     else:
-        ratios = [_ratio(y, x) for x, y in zip(base, trial, strict=True)]
+        ratios = [_ratio(y, x) for x, y in zip(base, trial)]
         low, high = min(ratios), max(ratios)
         report["order_reversal"] = low < 1 < high
         report["paired_candidate_over_baseline"] = ratios

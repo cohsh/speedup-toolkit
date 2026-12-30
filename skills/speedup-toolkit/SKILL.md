@@ -1,25 +1,29 @@
 ---
 name: speedup-toolkit
-description: Locate performance bottlenecks in scientific software, propose focused source changes, benchmark baseline and candidate builds, and decide which changes merit confirmation. Use for automated optimization, performance regressions or replaying measurement records.
+description: Automate scientific software optimization. Profile bottlenecks, select and implement changes, reuse verified builds and observations, check numerical agreement, measure CPU, GPU, MPI or OpenMP costs and prepare a performance history.
 ---
 
 # Optimize scientific software
 
-## Establish a comparison
+## Start or resume
 
-Choose the real caller and an observable workload. Record the baseline revision, input and data identities, work count, build flags, numerical libraries, execution layout, hardware and thread settings. Separate measurements of fixed work from time to a target accuracy. Define the scientific checks, resource budgets, repeats, warmups and minimum useful speedup before trying alternatives.
+Read the project's benchmark specification and [toolkit contract](../../README.md). Find the real implementation, caller, validator, baseline build and pending jobs. Use the consumer's pinned toolkit. Check for shared updates at development checkpoints using [the dependency procedure](../../docs/dependency.md). Never change an active installation. Do independent work while an update or another case is under review.
 
-Use the project's existing reference, build, profiling and validation tools. Check which stage dominates elapsed time, including transfers and setup. If a numerical shortcut changes the algorithm, establish that it applies to the whole supported domain. Preserve operation order where required. Keep a regression case that would expose the incorrect shortcut.
+Define input and data identities, units, seeds, exact work, convergence, precision, physical state, uncertainty requirements and stopping rules. Separate fixed work from time to accuracy. Pin the original revision, toolchain, flags, libraries, hardware, placement, threads, accelerator settings, warmups and repeats. Declare budgets and the minimum useful improvement before inspecting results.
 
-## Run an experiment
+## Run the loop
 
-1. Change one cause at a time. Reuse the implementation that owns the operation. Build a distinct candidate and preserve the baseline and input files.
-2. Use the [Python API or CLI](../../README.md). For deterministic programs with complete comparable stdout, use `run` or `optimize` with `--exact-stdout`. Use a project validator for tolerances, convergence, state, stochastic uncertainty or structured output. Compare every pair including warmups. Never use the candidate as its own reference.
-3. Apply the [measurement rules](../../docs/protocol.md). For MPI or GPU work, verify actual ranks, placement and active devices. Supply appropriately scoped scored arrays through `analyze` if the direct child's measurements do not cover the workload. Replaying stored observations can guide investigations. Use fresh paired runs for publication.
-4. Inspect stage costs, variability, order reversals, memory and validation. Keep failures and inconclusive results visible. A cost within budget alone does not justify promotion. If the candidate passes, use the next measured bottleneck to choose the next change. Stop at the requested scope or when no justified candidate remains.
+1. **Measure.** Profile the real path separately from final timing. Include setup, transfers, synchronization, communication and I/O. Capture aligned elapsed samples. Use [profile](../../docs/profiling.md) to rank individual stages. Avoid summing overlapping timers. Check whether the leading stage lies on the critical path.
+2. **Choose.** For each change record a unique ID, affected stage, mechanism, expected stage speedup, cost and numerical risk. Inspect the top untried hypothesis. Treat its estimated whole-program effect as a planning aid. Rule out unsupported approximations and changes that reduce the required work.
+3. **Implement.** Locate the owner of the operation and all callers. Make one focused change in an isolated candidate. Replace redundant paths. Keep the original build and reference data immutable. Add a regression case that would detect an incorrect shortcut. Use [cached_build](../../docs/reuse.md) with content-derived identities when the executable is self-contained.
+4. **Validate.** Start with a discriminating input. Compare both successful executions, including every warmup. Check actual work, scientific observables, trajectories or uncertainty, stopping conditions and state. Retain failed evidence. Use exact stdout only for complete, deterministic, nonempty results. Never use a candidate as its own reference.
+5. **Time.** Use [run](../../docs/protocol.md) for direct processes. Pass measured work and layout to [assess_rounds](../../docs/rounds.md) for distributed or accelerated runs. Check active devices, ranks, placement, transfers and fallback separately. Keep host and device memory separate. Do not report launcher RSS as a distributed peak.
+6. **Decide.** Inspect per-metric status, absolute medians, MAD, reversals, speedup, memory and validation. Only promote a validated improvement within every declared limit and above the agreed minimum or equal to it. Investigate uncertainty and noisy single pairs. Reuse the complete matched evidence only within the same study. A stored single-arm control is diagnostic.
+7. **Record.** Keep proposals, artifact identities, observed conditions, elapsed preparation time, new and reused pairs, decisions and failures in the private experiment record. Prepare a [history](../../docs/history.md) from approved fields. Use the project's reporting and publication checks, inspect generated pages and verify the published result. Keep raw logs, command lines, private locations and machine identifiers out of distribution.
+8. **Continue.** Reprofile each accepted build. After a rejection try the next justified proposal for the same incumbent. Stop at the agreed scope or when no justified proposal remains. Use [explore](../../docs/profiling.md#drive-an-adaptive-search) with trusted callbacks, or optimize for an ordered list. Run [independent cases](../../docs/batch.md) concurrently only on disjoint resources. Keep timed pairs serial.
 
-## Confirm the selected build
+## Confirm and return improvements
 
-Compare the final selection directly with the original on independent inputs and each claimed configuration. Reuse unaffected evidence only if the relevant identities and conditions match. Report the measured scope, spread, absolute times, speedup, memory scope and unresolved cases. Keep private directories, command lines and raw logs out of published results.
+Compare the final selection directly with the original on independent inputs and every claimed configuration. Use fresh pairs for publication. Never multiply intermediate ratios. Preserve slowdowns, failures and unmeasured conditions. Distinguish a screening decision from confirmation. Report measured scope and remaining gaps.
 
-When several applications need the same measurement or decision rule, improve it once in speedup-toolkit and test it against each applicable policy. Keep solver-specific validation in its project. Adopt compatible updates at normal development checkpoints without blocking independent runs.
+When a shared operation is missing or wrong, reproduce it with a distributable synthetic regression. Improve it once in the toolkit on develop, verify the common API and CLI plus the affected consumer contracts, and commit and publish through the authorized workflow. At a tested stable release, check all registered pins together. Adopt changes independently at each available project. Switch real callers and remove their superseded implementations in the same update. Leave solver-specific science and application publication rules in the consumer.

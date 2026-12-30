@@ -34,8 +34,10 @@ def profile(*, wall_seconds, stages, proposals=(), attempted=()):
     report = {}
     for name, samples in stages.items():
         seconds = summarize(samples)
+        if len(samples) != repeats:
+            raise ValueError("Supply one stage duration for each total duration")
         fractions = []
-        for elapsed, total in zip(samples, wall_seconds, strict=True):
+        for elapsed, total in zip(samples, wall_seconds):
             if elapsed > total:
                 raise ValueError("A stage exceeds its run's wall time")
             fractions.append(elapsed / total)
