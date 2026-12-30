@@ -14,6 +14,19 @@ python3 -m speedup_toolkit analyze examples/paired.json
 
 The [example](examples/paired.json) compares a baseline of 10 seconds with measurements of 8, 9 and 12 seconds. The median speedup is 1.111×. One pair exceeds the 10% time budget, so the paired verdict is `inconclusive` and the command exits 3. A median-only policy on these same observations would pass. Specify the policy and limits before measuring.
 
+## Plan, validate and report
+
+```sh
+python3 -m speedup_toolkit profile examples/profile.json
+python3 -m speedup_toolkit rounds examples/rounds.json
+python3 -m speedup_toolkit history examples/history.json --html index.html
+```
+
+- [Rank bottlenecks and proposals](docs/profiling.md) using measured stage fractions and explicit hypotheses.
+- [Import matched rounds](docs/rounds.md) from CPU, MPI, OpenMP and GPU adapters. Verify actual work, layout and host memory scope for every trial.
+- [Generate a static history](docs/history.md) from approved observations, including failures and inconclusive comparisons. The example writes a new file.
+- See the [design and priorities](docs/development.md) for project boundaries and the integration sequence.
+
 ## Measure two programs
 
 On Linux or macOS, use trusted executables that run without arguments and produce deterministic, nonempty standard output. Choose a fresh directory under a private parent. For example, run
@@ -54,7 +67,7 @@ result = run(
 
 Supply absolute input paths. The callback `check_results(baseline, candidate)` receives two `Trial` objects in that order, with `directory`, `stdout`, `wall_seconds`, `peak_rss_bytes` and `exit_code`. Check the actual workload and scientific outputs and return `passed`, `failed` or `unresolved`. A failure suppresses the speedup. Unresolved science prevents promotion. The same options apply to `optimize`, replacing `candidate` with an iterable of `(name, argv)` entries and adding `min_speedup`.
 
-See [measurement rules](docs/protocol.md), [validation against published records](docs/validation.md) and the optional [agent skill](skills/speedup-toolkit/SKILL.md). The current release covers single-host direct processes. Project adapters can supply scored arrays from other environments. It does not schedule cluster jobs, verify machine placement or generate source changes.
+See [measurement rules](docs/protocol.md), [validation against published records](docs/validation.md) and the optional [agent skill](skills/speedup-toolkit/SKILL.md). The direct runner measures single-host child processes. Project adapters can supply matched rounds or scored arrays from other environments. It does not schedule cluster jobs, verify machine placement or generate source changes.
 
 ## Tests
 

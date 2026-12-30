@@ -1,0 +1,13 @@
+{
+  "wall_seconds": [10, 12, 8],
+  "stages": {
+    "compute": [6, 7.2, 4.8],
+    "transfer": [5, 6, 4]
+  },
+  "proposals": [
+    {"id": "layout", "stage": "compute", "method": "Change data layout", "stage_speedup": 4},
+    {"id": "blocking", "stage": "compute", "method": "Block the inner loop", "stage_speedup": 2},
+    {"id": "batch", "stage": "transfer", "method": "Batch transfers", "stage_speedup": 3}
+  ],
+  "attempted": ["layout"]
+}

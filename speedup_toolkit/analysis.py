@@ -8,6 +8,17 @@ CHECKS = ("passed", "failed", "unresolved")
 POLICIES = ("paired", "median", "historical")
 
 
+def _fields(record, *keys):
+    if not isinstance(record, dict) or record.keys() != set(keys):
+        raise ValueError("Expected exactly these fields: " + ", ".join(keys))
+
+
+def _name(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Expected a nonempty name")
+    return value
+
+
 def _count(value, minimum=1):
     if type(value) is not int or value < minimum:
         raise ValueError(f"Expected an integer of at least {minimum}")
@@ -37,9 +48,10 @@ def schedule(repeats, warmups, first_measured):
     return ((i, order if i % 2 == 0 else order[::-1]) for i in range(-warmups, repeats))
 
 
-def _series(side, key, count):
-    values = side[key]
-    if not isinstance(values, (tuple, list)) or len(values) != count:
+def _samples(values, key="measurement", count=None):
+    if not isinstance(values, (tuple, list)) or not values:
+        raise ValueError(f"Expected a nonempty array for {key}")
+    if count is not None and len(values) != count:
         raise ValueError(f"Expected {count} scored values for {key}")
     for value in values:
         _positive(value)
@@ -48,13 +60,36 @@ def _series(side, key, count):
     return values
 
 
+def summarize(values):
+    """Return min, median, max and median absolute deviation of positive samples."""
+    return _summary(_samples(values))
+
+
 def _summary(values):
     middle = _positive(median(values))
     return dict(min=min(values), median=middle, max=max(values),
                 mad=median(abs(value - middle) for value in values))
 
 
-def _metric(base, trial, policy, limit):
+def combine(statuses):
+    """Preserve invalid and regressed cases when combining cost decisions."""
+    levels = ("invalid", "regression", "inconclusive", "within_budget")
+    seen = set(statuses)
+    if not seen or seen.difference(levels):
+        raise ValueError("Expected one or more known cost decisions")
+    return next(level for level in levels if level in seen)
+
+
+def compare_metric(baseline, candidate, *, policy, limit, all_pairs=False):
+    """Assess a single positive cost series, optionally exposing historical ratios."""
+    base = _samples(baseline)
+    trial = _samples(candidate, count=len(base))
+    if policy not in POLICIES or (all_pairs and policy != "historical"):
+        raise ValueError("Choose a known policy and reserve all_pairs for historical costs")
+    return _metric(base, trial, policy, _positive(limit), all_pairs)
+
+
+def _metric(base, trial, policy, limit, all_pairs=False):
     a, b = _summary(base), _summary(trial)
     cost = _ratio(b["median"], a["median"])
     report = dict(baseline=a, candidate=b, candidate_over_baseline=cost,
@@ -62,6 +97,8 @@ def _metric(base, trial, policy, limit):
     if policy == "historical":
         # Positive measurements let us bound all combinations in linear time.
         low, high = _ratio(b["min"], a["max"]), _ratio(b["max"], a["min"])
+        if all_pairs:
+            report["historical_candidate_over_baseline"] = [_ratio(y, x) for x in base for y in trial]
     else:
         ratios = [_ratio(y, x) for x, y in zip(base, trial, strict=True)]
         low, high = min(ratios), max(ratios)
@@ -99,19 +136,16 @@ def analyze(*, baseline, candidate, repeats, policy, validation, wall_limit, rss
     if validation == "failed":
         return dict(result, status="invalid")
     for side in (baseline, candidate):
-        if not isinstance(side, dict) or side.keys() != limits.keys():
-            raise ValueError("Both sides must contain exactly the metrics with declared limits")
+        _fields(side, *limits)
     metrics = {}
     for key, limit in limits.items():
-        metrics[key] = _metric(_series(baseline, key, repeats), _series(candidate, key, repeats),
+        metrics[key] = _metric(_samples(baseline[key], key, repeats),
+                               _samples(candidate[key], key, repeats),
                                policy, limit)
-    statuses = {value["status"] for value in metrics.values()}
-    if "regression" in statuses:
-        status = "regression"
-    elif "inconclusive" in statuses or result["diagnostic_only"]:
-        status = "inconclusive"
-    else:
-        status = "within_budget"
+    statuses = [value["status"] for value in metrics.values()]
+    if result["diagnostic_only"]:
+        statuses.append("inconclusive")
+    status = combine(statuses)
     result.update(status=status, metrics=metrics,
                   speedup=metrics["wall_seconds"]["baseline_over_candidate"])
     if "peak_rss_bytes" in metrics:

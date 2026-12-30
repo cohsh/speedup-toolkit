@@ -46,3 +46,19 @@ class Commands(unittest.TestCase):
                              "--exact-stdout", "--min-speedup", "1.05"])
             self.assertEqual(code, 3)
             self.assertEqual(json.loads(out.getvalue())["selected"], "baseline")
+
+    def test_record_commands(self):
+        examples = Path(__file__).parents[1] / "examples"
+        with tempfile.TemporaryDirectory() as folder:
+            html = Path(folder) / "index.html"
+            for command, key in (("profile", "next_candidate"), ("rounds", "observations"),
+                                 ("history", "counts")):
+                args = [command, str(examples / f"{command}.json")]
+                if command == "history":
+                    args.extend(["--html", str(html)])
+                with patch("sys.stdout", io.StringIO()) as out:
+                    self.assertEqual(main(args), 0)
+                self.assertIn(key, json.loads(out.getvalue()))
+            self.assertIn("<table>", html.read_text())
+            with patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+                main(args)

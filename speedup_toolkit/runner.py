@@ -8,7 +8,8 @@ import subprocess
 import sys
 from time import monotonic_ns
 
-from .analysis import CHECKS, SIDES, _positive, _settings, analyze, schedule
+from .analysis import SIDES, _name, _positive
+from .rounds import _assess_pairs
 
 
 @dataclass(frozen=True)
@@ -79,41 +80,31 @@ def _command(args):
 def run(*, baseline, candidate, output, validate, repeats, warmups, first_measured,
         policy, wall_limit, rss_limit=None):
     """Measure two argv sequences and check every pair, including warmups."""
-    metrics = _settings(repeats, policy, wall_limit, rss_limit)
-    if policy == "historical" or not callable(validate):
-        raise ValueError("Direct runs need a direct policy and a validation callback")
+    if not callable(validate):
+        raise ValueError("Direct runs need a validation callback")
     if sys.platform not in ("linux", "darwin") or not hasattr(os, "wait4"):
         raise OSError("Process measurement requires Linux or macOS with wait4")
     commands = dict(baseline=_command(baseline), candidate=_command(candidate))
-    plan = schedule(repeats, warmups, first_measured)
-    root = _workspace(output)
     identities = {side: _digest(args[0]) for side, args in commands.items()}
-    costs = {side: {key: [] for key in metrics} for side in SIDES}
-    verdict = "passed"
-    for index, order in plan:
+    root = None
+
+    def read_pair(index, order):
+        nonlocal root
+        if root is None:
+            root = _workspace(output)
         trials = {}
         for side in order:
             trial = _measure(commands[side], root / f"round-{index}-{side}")
             if trial.exit_code:
                 raise RuntimeError(f"{side} exited with {trial.exit_code} in round {index}")
             trials[side] = trial
-            if index >= 0:
-                for key in metrics:
-                    costs[side][key].append(getattr(trial, key))
-        outcome = validate(*(trials[side] for side in SIDES))
-        if outcome not in CHECKS:
-            raise ValueError("Validator must return passed, failed or unresolved")
-        if outcome == "failed":
-            return dict(status="invalid", validation=outcome, failed_round=index)
-        if outcome == "unresolved":
-            verdict = outcome
+        return trials, validate(*(trials[side] for side in SIDES))
+
+    result = _assess_pairs(read_pair, repeats=repeats, warmups=warmups, first_measured=first_measured,
+                           policy=policy, wall_limit=wall_limit, rss_limit=rss_limit)
     if any(_digest(commands[side][0]) != digest for side, digest in identities.items()):
         raise ValueError("Executable changed during the study")
-    request = dict(**costs, repeats=repeats, policy=policy, wall_limit=wall_limit,
-                   rss_limit=rss_limit, validation=verdict)
-    return dict(**analyze(**request), observations=request, warmups=warmups,
-                first_measured=first_measured, executable_sha256=identities,
-                rss_scope="direct_child")
+    return dict(result, executable_sha256=identities, rss_scope="direct_child")
 
 
 def optimize(*, baseline, candidates, output, validate, min_speedup, **settings):
@@ -127,7 +118,7 @@ def optimize(*, baseline, candidates, output, validate, min_speedup, **settings)
     seen = {incumbent}
     attempts = []
     for number, (name, trial) in enumerate(candidates, start=1):
-        if not isinstance(name, str) or not name.strip() or name in seen:
+        if _name(name) in seen:
             raise ValueError("Candidate IDs must be distinct, nonempty strings")
         seen.add(name)
         trial = _command(trial)

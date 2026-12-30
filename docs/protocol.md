@@ -32,3 +32,22 @@ An execution error stops the study. The validator runs after every complete pair
 For a range of ratios, all above the limit means regression, all within means within budget, and a mixture is inconclusive. Any metric regression remains visible even if another decision is inconclusive. Historical or unresolved results never authorize promotion. Do not claim a speedup from an invalid comparison.
 
 For `run` and `analyze`, the exit codes are 0 for within budget, 1 for regression, 2 for invalid comparison or command error and 3 for inconclusive. For `optimize`, exit 0 indicates a selected candidate, 3 indicates that the baseline was retained, and 2 indicates a command or execution error. A rejected proposal remains in the attempt list. The `observations` object from a completed direct run can be passed back to `analyze`. Reanalysis of costs alone does not repeat validation.
+
+## Integrate a benchmark driver
+
+Use `schedule(repeats, warmups, first_measured)` for the entire run. To start the
+first warmup with the baseline, choose `candidate` for an odd warmup count and
+`baseline` otherwise. To always start scoring with the baseline, choose
+`baseline` regardless of warmup count. Convert the signed index to a one-based
+launch round with `index + warmups + 1`.
+
+Use `summarize(samples)` for a complete series of positive costs.
+`compare_metric(baseline, candidate, policy=..., limit=...)` returns the metric
+dictionary used by `analyze`. When an archive requires explicit ratios across
+sessions, request `policy="historical", all_pairs=True`. The additional
+`historical_candidate_over_baseline` list iterates over baseline values first,
+then candidates. It costs quadratic space. Leave it off for linear-space
+bounds. `combine(statuses)` merges nonempty groups in descending priority of
+invalid, regression, inconclusive and within budget. Metric results alone
+cannot authorize promotion. Pass scientific checks through `analyze` or
+[assess_rounds](rounds.md) before interpreting them.

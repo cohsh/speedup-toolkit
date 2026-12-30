@@ -1,0 +1,41 @@
+{
+  "records": [
+    {
+      "date": "2026-04-01", "case": "toy-stencil", "environment": "cpu-1x4",
+      "baseline_revision": "aaaaaaa", "candidate_revision": "bbbbbbb",
+      "observations": {
+        "repeats": 3, "policy": "paired", "validation": "failed", "wall_limit": 1.1,
+        "baseline": {}, "candidate": {}
+      }
+    },
+    {
+      "date": "2026-04-02", "case": "toy-stencil", "environment": "cpu-1x4",
+      "baseline_revision": "aaaaaaa", "candidate_revision": "ccccccc",
+      "observations": {
+        "repeats": 3, "policy": "paired", "validation": "passed", "wall_limit": 1.1,
+        "baseline": {"wall_seconds": [10, 11, 10]},
+        "candidate": {"wall_seconds": [13, 13, 12]}
+      }
+    },
+    {
+      "date": "2026-04-03", "case": "toy-stencil", "environment": "cpu-1x4",
+      "baseline_revision": "aaaaaaa", "candidate_revision": "ddddddd",
+      "observations": {
+        "repeats": 3, "policy": "historical", "validation": "passed", "wall_limit": 1.1,
+        "baseline": {"wall_seconds": [10, 11, 10]},
+        "candidate": {"wall_seconds": [8, 9, 8]}
+      }
+    },
+    {
+      "date": "2026-04-04", "case": "toy-stencil", "environment": "cpu-1x4",
+      "baseline_revision": "aaaaaaa", "candidate_revision": "ddddddd",
+      "rss_scope": "direct_child",
+      "observations": {
+        "repeats": 3, "policy": "paired", "validation": "passed",
+        "wall_limit": 1.1, "rss_limit": 1.05,
+        "baseline": {"wall_seconds": [10, 10, 11], "peak_rss_bytes": [8388608, 8388608, 8388608]},
+        "candidate": {"wall_seconds": [8, 8, 9], "peak_rss_bytes": [7340032, 7340032, 7340032]}
+      }
+    }
+  ]
+}

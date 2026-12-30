@@ -58,3 +58,18 @@ class Analysis(unittest.TestCase):
                 self.check()
         with self.assertRaises(ValueError):
             self.check(repeats=False)
+
+    def test_metric_adapter_and_all_pairs(self):
+        from speedup_toolkit import combine, compare_metric, summarize
+
+        single = compare_metric([2, 4], [1, 3], policy="historical", limit=1, all_pairs=True)
+        self.assertEqual(single["historical_candidate_over_baseline"], [0.5, 1.5, 0.25, 0.75])
+        self.assertEqual(single["decision_range"], [0.25, 1.5])
+        self.assertEqual(single["baseline"], summarize([2, 4]))
+        self.assertEqual(combine([single["status"], "regression"]), "regression")
+        self.assertEqual(combine(["invalid", "regression"]), "invalid")
+        for a, b in (([], []), ([1], [1, 2]), ([1], [False])):
+            with self.assertRaises(ValueError):
+                compare_metric(a, b, policy="paired", limit=1)
+        with self.assertRaises(ValueError):
+            combine(["unknown"])
