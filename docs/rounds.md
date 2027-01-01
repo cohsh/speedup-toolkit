@@ -17,6 +17,10 @@ Declare the following before measuring.
 
 Supply every round in launch order. `index` and `order` must match
 `schedule(repeats, warmups, first_measured)`, including negative warmup indices.
+If validation fails, the adapter may stop after that complete pair. Submit
+the prefix through the first failure with the original planned counts.
+The result records the failed index and has no speedup. A truncated
+passing or unresolved record cannot be scored.
 Record the observed layout and completed work separately for each side. Read actual communicator
 sizes, thread teams and device activity. Requested settings alone cannot establish these values.
 Verify placement, synchronization and absence of unintended fallback in the adapter. Keep incomplete

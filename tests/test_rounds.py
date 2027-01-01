@@ -32,6 +32,32 @@ class AdapterRounds(unittest.TestCase):
         self.assertEqual(result["status"], "invalid")
         self.assertNotIn("speedup", result)
 
+    def test_stopped_at_first_failed_pair(self):
+        for size in (1, 2):
+            prefix = self.rounds[:size]
+            for verdict in ("passed", "unresolved"):
+                prefix[-1]["validation"] = verdict
+                with self.assertRaises(ValueError):
+                    self.check(rounds=prefix)
+            prefix[-1]["validation"] = "failed"
+            result = self.check(rounds=prefix)
+            self.assertEqual(result, self.check())
+            self.assertEqual(result["status"], "invalid")
+            self.assertEqual(result["failed_round"], size - 2)
+            self.assertNotIn("speedup", result)
+            prefix[-1]["validation"] = "passed"
+
+    def test_failed_prefix_still_checks_evidence(self):
+        self.rounds[0]["validation"] = "failed"
+        with self.assertRaises(ValueError):
+            self.check(rounds=self.rounds[:2])
+        self.rounds[0]["candidate"]["work"] -= 1
+        with self.assertRaises(ValueError):
+            self.check(rounds=self.rounds[:1])
+        for invalid in ([], self.rounds * 2):
+            with self.assertRaises(ValueError):
+                self.check(rounds=invalid)
+
     def test_single_process_and_distributed_scope(self):
         for scope, ranks in (("direct_child", 1), ("job", 4)):
             layout = dict(ranks=ranks, threads=8, gpus=0, rss_scope=scope)

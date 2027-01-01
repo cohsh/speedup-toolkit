@@ -56,15 +56,20 @@ def assess_rounds(*, repeats, warmups, first_measured, policy, wall_limit, rss_l
     _count(work)
     if rss_limit is None:
         raise ValueError("Adapter rounds require a host memory budget")
-    if not isinstance(rounds, (list, tuple)) or len(rounds) != repeats + warmups:
-        raise ValueError("Supply exactly the planned warmup and measured rounds")
+    planned = _count(repeats) + _count(warmups, 0)
+    if not isinstance(rounds, (list, tuple)) or not 0 < len(rounds) <= planned:
+        raise ValueError("Supply the planned rounds or a prefix ending in failure")
 
     def read_pair(index, order):
+        if index + warmups >= len(rounds):
+            raise ValueError("Missing round before validation failed")
         pair = rounds[index + warmups]
         _fields(pair, "index", "order", "validation", *SIDES)
         if (type(pair["index"]) is not int or pair["index"] != index
                 or pair["order"] not in (order, list(order))):
             raise ValueError(f"Unexpected index or execution order in round {index}")
+        if pair["validation"] == "failed" and len(rounds) < planned and index + warmups != len(rounds) - 1:
+            raise ValueError("A partial record must end at the first failed pair")
         trials = {}
         for side in SIDES:
             item = pair[side]
