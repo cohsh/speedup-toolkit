@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
 
-from .analysis import _fields, _name
+from .analysis import _count, _fields, _name
 
 
 def _digest(path):
@@ -83,6 +83,38 @@ def _read(path):
     if record["digest"] != _fingerprint(record["data"]):
         raise ValueError("Stored record changed")
     return record["data"]
+
+
+def _validate_context(context):
+    _fields(context, "input", "environment", "work", "validator", "session")
+    for name, value in context.items():
+        if name == "work":
+            _count(value)
+        else:
+            _name(value)
+
+
+def _checkpoint(root, kind, context, identity, *, resume=None, **initial):
+    """Open an identified record under the caller's exclusive directory lock."""
+    from .dependency import release
+
+    _validate_context(context)
+    key = _fingerprint([release(), context, *identity])
+    record = root / (kind + ".json")
+    if record.is_symlink():
+        raise ValueError("Expected an ordinary checkpoint file")
+    if record.exists():
+        if resume is False:
+            raise ValueError("Use resume=True to continue a recorded batch")
+        state = _read(record)
+        if state["key"] != key:
+            raise ValueError("Study identity changed. Use a fresh output directory")
+    else:
+        if resume is True or any(item.name != "lock" for item in root.iterdir()):
+            raise ValueError("Expected a new or checkpointed study")
+        state = dict(key=key, **initial)
+        _write(record, state)
+    return record, state
 
 
 def _attempt(root, name=None):

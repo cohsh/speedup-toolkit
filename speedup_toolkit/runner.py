@@ -8,11 +8,11 @@ import subprocess
 import sys
 from time import monotonic_ns
 
-from .analysis import CHECKS, SIDES, _count, _fields, _name, _positive
-from .dependency import release
+from .analysis import CHECKS, SIDES, _count, _name, _positive
 from .profile import profile
 from .rounds import _assess_pairs
-from .storage import _attempt, _digest, _locked, _read, _write, _snapshot, _fingerprint
+from .storage import (_attempt, _checkpoint, _digest, _fingerprint, _locked, _snapshot,
+                      _validate_context, _write)
 
 
 @dataclass(frozen=True)
@@ -66,32 +66,6 @@ def _command(args):
     return (exe, *args[1:])
 
 
-def _validate_context(context):
-    _fields(context, "input", "environment", "work", "validator", "session")
-    for name, value in context.items():
-        if name == "work":
-            _count(value)
-        else:
-            _name(value)
-
-
-def _checkpoint(root, context, commands, identities, plan):
-    _validate_context(context)
-    argv = {side: list(map(os.fsdecode, args)) for side, args in commands.items()}
-    key = _fingerprint([release(), context, argv, identities, plan])
-    record = root / "study.json"
-    if record.exists():
-        state = _read(record)
-        if state["key"] != key:
-            raise ValueError("Study identity changed. Use a fresh output directory")
-    else:
-        if any(item.name != "lock" for item in root.iterdir()):
-            raise ValueError("Expected a new or checkpointed study")
-        state = dict(key=key, pairs={})
-        _write(record, state)
-    return record, state
-
-
 def run(*, baseline, candidate, output, validate, repeats, warmups, first_measured,
         policy, wall_limit, rss_limit=None, context=None):
     """Measure trusted commands, optionally resuming a private, identified study."""
@@ -118,7 +92,8 @@ def run(*, baseline, candidate, output, validate, repeats, warmups, first_measur
                 root.mkdir(mode=0o700)
                 state = {"pairs": {}}
             else:
-                record, state = _checkpoint(root, context, commands, identities, plan)
+                argv = {side: list(map(os.fsdecode, args)) for side, args in commands.items()}
+                record, state = _checkpoint(root, "study", context, [argv, identities, plan], pairs={})
         previous = state["pairs"].get(str(index))
         if previous:
             folder = _attempt(root, previous["attempt"])

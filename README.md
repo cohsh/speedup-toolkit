@@ -39,7 +39,7 @@ Keep running studies on their original installation.
 
 1. Connect the real profiler and the project's source editing and build tools to [`explore`](docs/profiling.md#drive-an-adaptive-search). Reprofile after an accepted change. Use `optimize` for a predetermined sequence.
 2. [Cache immutable builds and resume complete pairs](docs/reuse.md). Add `--context study-context.json` when first measuring to enable restart with the same arguments. Check the number of new and reused pairs.
-3. [Run independent experiments](docs/batch.md) on disjoint resources. Keep competing measurements in a single lane.
+3. [Run independent experiments](docs/batch.md) on disjoint resources. Keep competing measurements in a single lane. [Checkpoint each completed task](docs/batch.md#save-completed-tasks-as-they-finish) before a longer case can interrupt the batch.
 4. Confirm against the original, preserve failures and generate a static report. See [project integration](docs/dependency.md) for fixed versions, independent updates and returning shared fixes.
 
 ## Measure two programs

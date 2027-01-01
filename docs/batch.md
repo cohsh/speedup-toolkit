@@ -48,3 +48,49 @@ Complete shared preparation before starting dependent comparisons.
   Later tasks continue. Interrupts such as `KeyboardInterrupt` propagate.
   The two `counts` refer to execution. Inspect each comparison's own decision
   before promoting a candidate.
+
+## Save completed tasks as they finish
+
+A long task can outlive an allocation. Give `batch` a private
+`checkpoint` directory and a [study context](reuse.md#resume-a-matched-study)
+to retain a separate receipt as each callback finishes. Use a separate
+directory for task outputs. Keep one matched comparison in each task.
+Individual runs in a pair already have their own [recovery rules](reuse.md).
+
+```python
+options = dict(tasks=tasks, workers=2, checkpoint=private_root / "receipts",
+               context=context)
+report = batch(**options)
+```
+
+Use a concrete list for `tasks` if the caller will use it more than once.
+The context must identify the entire experiment, including the actual
+inputs, builds, callback code, numerical limits, required work, placement
+and validation protocol. The toolkit also binds its release, the worker
+count and the ordered list of names and lanes. It cannot inspect the
+meaning of a callback. Return small JSON objects with string keys and
+finite values. Store the output digests needed to repeat validation.
+
+After interruption, reconcile outstanding work with the execution system.
+A missing receipt does not prove a job stopped. Once every unrecorded task
+is safe to start again, supply the same plan and a trusted verifier.
+
+```python
+def verify(name, result):
+    return replay_and_validate(name) == result
+
+report = batch(**options, resume=True, verify=verify)
+print(report["reused"])
+```
+
+Here `replay_and_validate` is application code that reads the original
+evidence, checks its identity and reproduces the scientific decision.
+The verifier must return the boolean `True` for each normal return,
+including a reproduced negative decision. A changed plan, unreadable
+receipt or failed verification stops recovery before any pending task
+starts. A recorded callback exception stays failed without calling the
+verifier. Investigate it separately. Missing tasks alone are launched.
+A new run of an interrupted task should use a fresh output directory or
+its own validated checkpoint. The summary stays in input order, even if
+a later slot finished first. A receipt is a private execution record and
+cannot authorize publication or promotion.

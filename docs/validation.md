@@ -26,3 +26,26 @@ Synthetic tests exercise restart after a partial pair, rejection of altered
 evidence and changed conditions, replay with zero new launches, one build
 for two competing requests and independent worker lanes. These are checks
 on execution counts and correctness. They establish no solver speedup.
+
+## Check repeatability before promotion
+
+A successful exit and a converged run can still give different values
+of a sensitive observable. Fix the input, layout, software, measured work
+and limits before inspection. Repeat both builds from independent fresh
+starts. Retain the trajectory of the residual and the stopping reason,
+as well as the final observables.
+
+For each layout, compare repeats within the original, repeats within the
+candidate and the original against the candidate. With three starts per
+build there are three comparisons within each build and nine cross-build
+comparisons. These comparisons share observations. They are diagnostic
+checks, not nine independent timing pairs. A fixed-operator check isolates
+one numerical stage. It cannot establish agreement of independent iterative
+solutions. Keep a failed comparison visible even when another layout or a
+different solver passes.
+
+When an allocation stops partway through, retain completed task receipts,
+record missing comparisons and check the actual work before retrying.
+Keep runs at a new process or thread count separate. Never substitute a
+different layout for a missing side or use concurrent diagnostic runs for
+an end-to-end timing claim.
