@@ -30,6 +30,33 @@ Implement one hypothesis at the operation's owner, then use the
 Only measured results can support a promotion. Profile the selected build
 again before planning the next change.
 
+## Reuse saved profiles
+
+Use `python3 -m speedup_toolkit rank plan.json` or `rank_profiles(**plan)`
+when a new hypothesis or a completed attempt changes the plan. Supply
+`cases` (a mapping from case names to saved `profile` results), `proposals`
+and optional `attempted` IDs. The ranking is rebuilt from the timing
+summaries and ignores old estimates. Preserve the original reports.
+
+```python
+from speedup_toolkit import profile, rank_profiles
+
+cases = {"mesh": profile(wall_seconds=[4, 6], stages={"io": [2, 3]}),
+         "other": {"reason": "unequal work"}}
+plan = [dict(id="join", stage="io", method="combine writes", stage_speedup=2)]
+selection = rank_profiles(cases=cases, proposals=plan)
+assert selection["next_candidate"] == "join"
+```
+
+Use cases from the same validated build and environment. Each contributes
+its median wall time once. Divide each time by the case estimate and sum
+the projected times before forming the overall ratio. A missing timer
+leaves that time unchanged. Inspect `unmeasured` in each case and across
+the set. A case with just a `reason` stays visible outside both sums.
+If all cases are excluded there is no next candidate. A saved profile
+supports planning only. Recheck the original inputs, results and costs
+before accepting a change.
+
 ## Drive an adaptive search
 
 ```python

@@ -26,6 +26,15 @@ class Commands(unittest.TestCase):
             self.assertEqual(main(["describe"]), 0)
         self.assertEqual(json.loads(out.getvalue()), describe_pairs(**request))
 
+    def test_rank_saved_case(self):
+        from speedup_toolkit import profile
+
+        request = dict(cases={"task": profile(wall_seconds=[4, 6], stages={"io": [2, 3]})},
+                       proposals=[dict(id="p", stage="io", method="combine", stage_speedup=2)])
+        with patch("sys.stdin", io.StringIO(json.dumps(request))), patch("sys.stdout", io.StringIO()) as out:
+            self.assertEqual(main(["rank"]), 0)
+        self.assertEqual(json.loads(out.getvalue())["next_candidate"], "p")
+
     def test_duplicate_keys(self):
         with patch("sys.stdin", io.StringIO('{"a":1,"a":2}')), patch("sys.stderr", io.StringIO()):
             with self.assertRaises(SystemExit) as error:

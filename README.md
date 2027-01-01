@@ -22,7 +22,7 @@ python3 -m speedup_toolkit rounds examples/rounds.json
 python3 -m speedup_toolkit history examples/history.json --html index.html
 ```
 
-- [Rank bottlenecks and proposals](docs/profiling.md) using measured stage fractions and explicit hypotheses.
+- [Rank bottlenecks and proposals](docs/profiling.md) using measured stage fractions and explicit hypotheses. [Replan from saved profiles](docs/profiling.md#reuse-saved-profiles) without repeating the measurements.
 - [Describe paired measurements](docs/protocol.md#describe-paired-measurements) with optional stage timings and no budget decision.
 - [Import matched rounds](docs/rounds.md) from CPU, MPI, OpenMP and GPU adapters. Verify actual work, layout and host memory scope for every trial.
 - [Generate a static history](docs/history.md) from approved observations, including failures and inconclusive comparisons. The example writes a new file.

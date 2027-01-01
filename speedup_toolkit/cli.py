@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from . import (Channel, analyze, assess_rounds, check_pins, describe_pairs, exact_stdout, history, html_report,
-               load_json, optimize, profile, run)
+               load_json, optimize, profile, rank_profiles, run)
 from .analysis import POLICIES, SIDES
 
 
@@ -31,7 +31,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="speedup-toolkit", description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     readers = {"analyze": analyze, "rounds": assess_rounds, "profile": profile, "history": history,
-               "pins": check_pins, "describe": describe_pairs}
+               "rank": rank_profiles, "pins": check_pins, "describe": describe_pairs}
     for name, reader in readers.items():
         command = modes.add_parser(name, help=reader.__doc__)
         command.add_argument("file", nargs="?", default="-", help="JSON file or - for stdin")
@@ -101,7 +101,7 @@ def main(argv=None):
                        or "review" in result.get("projects", {}).values())
         if mode == "pins":
             return int("review" in result["pins"].values())
-        if mode in ("profile", "history", "describe"):
+        if mode in ("profile", "rank", "history", "describe"):
             return 0
         if mode == "optimize":
             return 0 if result["selected"] != "baseline" else 3

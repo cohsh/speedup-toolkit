@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import unittest
 
-from speedup_toolkit import profile
+from speedup_toolkit import profile, rank_profiles
 
 
 class Profile(unittest.TestCase):
@@ -37,3 +37,39 @@ class Profile(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 profile(wall_seconds=[1, 2], stages={"a": [1, 2]},
                         proposals=[item, invalid], attempted=["x", "y", "z"])
+
+    def test_replan_without_raw_samples(self):
+        short = profile(wall_seconds=[4, 4], stages={"copy": [2, 2]})
+        long = profile(wall_seconds=[12, 12], stages={"solve": [4, 4]})
+        cases = dict(short=short, long=long, skipped=dict(reason="unequal work"))
+        plans = [dict(id=k, stage=k, method="batch", stage_speedup=2)
+                 for k in ("copy", "solve", "write")]
+        first = rank_profiles(cases=cases, proposals=plans)
+        self.assertEqual(first["next_candidate"], "solve")
+        self.assertEqual(first["unmeasured"], ["write"])
+        self.assertEqual(first["cases"]["skipped"], cases["skipped"])
+        self.assertEqual(first["cases"]["short"]["unmeasured"], ["solve", "write"])
+        self.assertAlmostEqual(first["ranked"][0]["estimated_speedup"], 16/14)
+        second = rank_profiles(cases=first["cases"], proposals=plans, attempted=["solve"])
+        self.assertEqual(second["next_candidate"], "copy")
+        self.assertEqual(second["ranked"][0]["cases"], {"short": 4/3})
+        self.assertEqual(short["ranked"], [])
+        self.assertEqual(first["cases"]["long"]["next_candidate"], "solve")
+        self.assertIsNone(second["cases"]["long"]["next_candidate"])
+        empty = rank_profiles(cases={"only": cases["skipped"]}, proposals=plans)
+        self.assertIsNone(empty["next_candidate"])
+
+    def test_cached_reports_and_unmeasured_plans_are_checked(self):
+        case = profile(wall_seconds=[1, 2], stages={"read": [1, 1]})
+        for invalid in (dict(case, diagnostic_only=False), dict(case, repeats=1),
+                        dict(case, reason="both"), dict(case, wall_seconds={}),
+                        dict(case, stages=dict(read={})), dict(case, stages={})):
+            with self.subTest(case=invalid), self.assertRaises(ValueError):
+                rank_profiles(cases={"test": invalid}, proposals=[])
+        proposal = dict(id="p", stage="absent", method="cache", stage_speedup=2)
+        for plan in ([proposal, proposal], [dict(proposal, stage_speedup=1)]):
+            with self.assertRaises(ValueError):
+                rank_profiles(cases={"test": case}, proposals=plan, attempted=["p"])
+        case["stages"]["read"]["wall_fraction"]["max"] = 2
+        with self.assertRaises(ValueError):
+            rank_profiles(cases={"test": case}, proposals=[])
